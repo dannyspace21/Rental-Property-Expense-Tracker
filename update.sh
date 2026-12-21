@@ -29,6 +29,23 @@ main() {
   elif command -v docker-compose >/dev/null 2>&1; then COMPOSE="docker-compose"
   else fail "Docker Compose wasn't found. Is Docker installed and running? (On a NAS, run this with sudo.)"; fi
 
+  # Use the Docker project your app already runs under, so the update replaces your container instead of
+  # starting a second copy. (NAS apps like UGOS may name the project differently from the folder.)
+  here=$(pwd -P); project=""; elsewhere=""
+  for c in $(docker ps -aq --filter label=com.docker.compose.service=expenses 2>/dev/null); do
+    dir=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' "$c" 2>/dev/null || true)
+    if [ -n "$dir" ] && [ "$(cd "$dir" 2>/dev/null && pwd -P)" = "$here" ]; then
+      project=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project" }}' "$c" 2>/dev/null || true)
+      break
+    elif [ -n "$dir" ]; then elsewhere="$dir"; fi
+  done
+  if [ -n "$project" ]; then
+    COMPOSE="$COMPOSE -p $project"
+    echo "Updating your existing app container (project: $project)"
+  elif [ -n "$elsewhere" ]; then
+    fail "your Rental Tracker runs from $elsewhere, not from this folder. Run: cd $elsewhere  and then the update command again."
+  fi
+
   # 1. Download the newest version
   say "Downloading the newest version"
   tmp=$(mktemp -d)
