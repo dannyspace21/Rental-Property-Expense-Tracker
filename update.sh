@@ -39,6 +39,15 @@ main() {
       break
     elif [ -n "$dir" ]; then elsewhere="$dir"; fi
   done
+  # UGOS doesn't record the folder on the container. If exactly one Rental Tracker container exists and it has
+  # no folder recorded, it's this app: reuse its project name.
+  if [ -z "$project" ] && [ -z "$elsewhere" ]; then
+    ids=$(docker ps -aq --filter label=com.docker.compose.service=expenses 2>/dev/null || true)
+    if [ -n "$ids" ] && [ "$(echo "$ids" | wc -l)" -eq 1 ]; then
+      project=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project" }}' "$ids" 2>/dev/null || true)
+    fi
+  fi
+  if [ -n "${COMPOSE_PROJECT_NAME:-}" ]; then project="$COMPOSE_PROJECT_NAME"; fi
   if [ -n "$project" ]; then
     COMPOSE="$COMPOSE -p $project"
     echo "Updating your existing app container (project: $project)"
