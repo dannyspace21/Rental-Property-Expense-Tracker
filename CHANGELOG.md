@@ -9,7 +9,7 @@
   (45 becomes 45.00). A minus sign still works for refunds on the add and edit forms. Interest rate keeps all its
   decimals with no $; units, rent due day, days of grace and tax year take whole numbers only.
 - **Loan type is a normal dropdown**, like the rest of the app, with an **Other…** choice to type your own.
-- **Form 1098 import reads lender forms more accurately**, including PennyMac's: refund of overpaid interest (box 4)
+- **Form 1098 import reads lender forms more accurately**: refund of overpaid interest (box 4)
   and mortgage insurance (box 5) are no longer mixed up, and the **lender name**, the **full box 8 address**,
   box 10's description (e.g. "Real Estate Taxes Paid") and the **last 4 digits of a masked account number** are filled in.
 - The **version number** now shows at the bottom of every screen. Tap it to see what's new.

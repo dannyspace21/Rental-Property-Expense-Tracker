@@ -179,7 +179,7 @@ def _text_width(text, font, size):
 
 def _pdfminer_frags(data, max_pages):
     """Every letter on each page with its exact position, read with pdfminer. pypdf alone loses the position
-    of some text (it reported parts of PennyMac's 1098 at 0,0 and ran separate boxes' amounts together),
+    of some text (it reported parts of one lender's 1098 at 0,0 and ran separate boxes' amounts together),
     so letters are placed one by one and stitched back into words and lines afterwards.
     Returns None if pdfminer isn't installed or can't read the file (then pypdf is used instead)."""
     import math
