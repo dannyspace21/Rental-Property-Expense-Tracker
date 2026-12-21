@@ -113,6 +113,11 @@ a:focus-visible,button:focus-visible{outline:3px solid #7fb2d1;outline-offset:2p
 .fields{display:grid;gap:14px}
 @media (min-width:600px){.fields.two{grid-template-columns:1fr 1fr}.fields .wide{grid-column:1/-1}}
 .hint{font-size:13px;color:var(--muted);margin-top:4px}
+.money{position:relative;display:block}
+.money::before{content:"$";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700;pointer-events:none}
+.money input,table.monthly .money input{padding-left:26px;font-variant-numeric:tabular-nums}
+.version{text-align:center;font-size:13px;color:var(--muted);margin:22px 0 0}
+.version a{color:inherit}
 .amount-input{position:relative}
 .amount-input span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:26px;font-weight:700;color:var(--muted)}
 .amount-input input{font-size:30px;font-weight:700;padding-left:36px;min-height:64px}

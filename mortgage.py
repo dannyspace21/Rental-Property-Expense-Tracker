@@ -177,6 +177,40 @@ def _text_width(text, font, size):
     except Exception: return len(text) * size * 0.52
 
 
+def _pdfminer_frags(data, max_pages):
+    """Every letter on each page with its exact position, read with pdfminer. pypdf alone loses the position
+    of some text (it reported parts of one lender's 1098 at 0,0 and ran separate boxes' amounts together),
+    so letters are placed one by one and stitched back into words and lines afterwards.
+    Returns None if pdfminer isn't installed or can't read the file (then pypdf is used instead)."""
+    import math
+    try:
+        import logging
+        from pdfminer.high_level import extract_pages
+        from pdfminer.layout import LTChar, LTContainer
+        logging.getLogger("pdfminer").setLevel(logging.ERROR)
+    except Exception:
+        return None
+    def chars(obj):
+        if isinstance(obj, LTChar): yield obj
+        elif isinstance(obj, LTContainer):
+            for o in obj: yield from chars(o)
+    pages = []
+    try:
+        for page in extract_pages(io.BytesIO(data), laparams=None, maxpages=max_pages):
+            frags = []
+            for c in chars(page):
+                t = normalize(c.get_text())
+                if not t.strip(): continue
+                a, b, _, _, e, f = c.matrix
+                angle = round(math.degrees(math.atan2(b, a)) / 90) % 4
+                w = (c.x1 - c.x0) if angle in (0, 2) else (c.y1 - c.y0)
+                frags.append({"x": e, "y": f, "size": c.size or 9, "angle": angle, "w": w, "text": t})
+            pages.append(frags)
+    except Exception:
+        return None
+    return pages
+
+
 def pdf_pieces(data, max_pages=6):
     """Every fragment of text plus every filled-in form field, with its position, stitched into lines.
     Positions are turned so text always reads left to right (handles rotated pages)."""
@@ -189,23 +223,26 @@ def pdf_pieces(data, max_pages=6):
     except Exception:
         return []
     lines = []
+    char_pages = _pdfminer_frags(data, max_pages)               # exact position of every letter, when available
     for pno, page in enumerate(reader.pages[:max_pages]):
-        frags = []
-        def visit(text, cm, tm, font, size, frags=frags):
-            t = normalize(text or "")
-            if not t.strip(): return
-            a, b = tm[0] * cm[0] + tm[1] * cm[2], tm[0] * cm[1] + tm[1] * cm[3]
-            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
-            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
-            scale = math.hypot(a, b) or 1
-            fs = (size or 9) * scale
-            angle = round(math.degrees(math.atan2(b, a)) / 90) % 4      # 0, 1 (90°), 2, 3
-            for i, part in enumerate(t.split("\n")):
-                if part.strip():
-                    frags.append({"x": x, "y": y - i * fs * 1.15, "size": fs, "angle": angle,
-                                  "w": _text_width(part, font, size or 9) * scale, "text": part})
-        try: page.extract_text(visitor_text=visit)
-        except Exception: pass
+        frags = char_pages[pno] if char_pages and pno < len(char_pages) else None
+        if frags is None:                                         # fallback: pypdf's text callback
+            frags = []
+            def visit(text, cm, tm, font, size, frags=frags):
+                t = normalize(text or "")
+                if not t.strip(): return
+                a, b = tm[0] * cm[0] + tm[1] * cm[2], tm[0] * cm[1] + tm[1] * cm[3]
+                x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+                y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+                scale = math.hypot(a, b) or 1
+                fs = (size or 9) * scale
+                angle = round(math.degrees(math.atan2(b, a)) / 90) % 4      # 0, 1 (90°), 2, 3
+                for i, part in enumerate(t.split("\n")):
+                    if part.strip():
+                        frags.append({"x": x, "y": y - i * fs * 1.15, "size": fs, "angle": angle,
+                                      "w": _text_width(part, font, size or 9) * scale, "text": part})
+            try: page.extract_text(visitor_text=visit)
+            except Exception: pass
         for annot in page.get("/Annots") or []:                  # values typed into the form's fields
             try:
                 w = annot.get_object()
@@ -254,12 +291,23 @@ def pdf_pieces(data, max_pages=6):
     return [l for l in lines if l["text"]]
 
 
+def lines_below(first, pieces, same_size=True):
+    """The lines that continue a piece of text straight down: same left edge (or slightly indented, as in
+    '2 Outstanding mortgage / principal'), same font size, each within about a line of the one above."""
+    out, cur = [], first
+    while True:
+        nxt = [o for o in pieces if o is not cur and o["page"] == first["page"] and -3 <= o["x"] - first["x"] <= 2 * first["size"]
+               and 0 < cur["y"] - o["y"] <= 1.6 * cur["size"] and (not same_size or abs(o["size"] - first["size"]) <= 0.6)]
+        if not nxt: return out
+        cur = max(nxt, key=lambda o: o["y"])
+        out.append(cur)
+
+
 def _between_label(lab, v, labels):
     """True if some other label sits between a label and a candidate value (then the value isn't ours)."""
+    own = [id(o) for o in lines_below(lab, labels)]               # the label's own second and third lines
     for o in labels:
-        if o is lab or o is v or o["page"] != lab["page"]: continue
-        if abs(o["x"] - lab["x"]) <= 3 and 0 < lab["y"] - o["y"] <= 2.2 * lab["size"]:
-            continue                                              # the label's own second line
+        if o is lab or o is v or o["page"] != lab["page"] or id(o) in own: continue
         if v["y"] + 1 < o["y"] < lab["y"] - 1 and min(lab["x"], v["x"]) - 15 <= o["x"] <= v["x"] + 5:
             return True                                           # a label between them, going down
         if abs(o["y"] - lab["y"]) <= 2 and abs(v["y"] - lab["y"]) <= 2 and lab["x"] < o["x"] < v["x"]:
@@ -305,7 +353,7 @@ def match_labels(pieces, labels, blockers=None):
             else:
                 continue
             if _between_label(lab, v, all_labels): continue
-            value = v["text"] if kind in ("name", "text") else hit.group()
+            value = v["text"] if kind in ("name", "text", "account") else hit.group()   # account: keep masking like 1234######
             options.append((score, key, (id(v), value), value))
     result, used_keys, used_vals = {}, set(), set()
     for score, key, vid, value in sorted(options, key=lambda o: o[0]):
@@ -313,6 +361,19 @@ def match_labels(pieces, labels, blockers=None):
         result[key] = value.strip()
         used_keys.add(key); used_vals.add(vid)
     return result
+
+
+def account_last4(value, pieces, text=""):
+    """Last 4 digits of the loan's account number. Some lenders print only the start and mask the rest
+    ('1234######'); then the full number is often elsewhere on the page (e.g. a '^LOAN:1234567890^'
+    mailing line), so look for a longer number that starts with the digits shown."""
+    value = (value or "").strip()
+    digits = re.sub(r"\D", "", value)
+    if re.search(r"\d[#Xx*]{2,}\s*$", value):                       # the end is masked: the shown digits aren't the last 4
+        found = re.findall(r"\d{6,}", "\n".join([p["text"] for p in pieces] + [text or ""]))
+        full = sorted({m for m in found if m.startswith(digits) and len(m) > len(digits)}, key=len, reverse=True) if len(digits) >= 3 else []
+        return full[0][-4:] if full else None
+    return digits[-4:] if len(digits) >= 4 else None
 
 
 def parse_1098_pdf(data):
@@ -334,12 +395,22 @@ def parse_1098_pdf(data):
     out["address_same"] = True if "address_same" in raw else None
     out["property_address"] = raw.get("property_address")
     out["lender"] = raw.get("lender")
-    digits = re.sub(r"\D", "", raw.get("account", ""))
-    out["account_last4"] = digits[-4:] if len(digits) >= 4 else None
+    text = pdf_text(data)                                         # plain text, also used to fill gaps below
+    out["account_last4"] = account_last4(raw.get("account", ""), pieces, text)
+    if out["property_address"]:                                   # box 8 often takes two lines
+        first = next((p for p in pieces if p["text"].strip() == out["property_address"]), None)
+        if first:
+            more = [p["text"] for p in lines_below(first, pieces) if not is_label(p["text"]) and not re.fullmatch(AMOUNT, p["text"].strip())]
+            out["property_address"] = " ".join([out["property_address"]] + more)
     # What box 10 says, e.g. "REAL ESTATE TAXES"
     other_label = next((p for p in pieces if _has(["^10other", "^other$"], p["text"])), None)
     out["other_text"] = None
-    if other_label:
+    if other_label:                                               # "10 Other - Real Estate Taxes / Paid"
+        words = re.sub(r"^\s*(?:10\s*)?other\s*[-:–]?\s*", "", other_label["text"], flags=re.I)
+        words = " ".join([words] + [p["text"] for p in lines_below(other_label, pieces)
+                                    if not re.search(r"\d", p["text"]) and not _has(OTHER_WORDS, p["text"])]).strip()
+        if re.search(r"[A-Za-z]{3}", words): out["other_text"] = words
+    if other_label and not out["other_text"]:
         below = [p for p in pieces if p["page"] == other_label["page"] and 0 < other_label["y"] - p["y"] <= 25
                  and -10 <= p["x"] - other_label["x"] <= 120 and re.search(r"[A-Za-z]{3}", p["text"])
                  and not _has(OTHER_WORDS, p["text"])]
@@ -347,7 +418,6 @@ def parse_1098_pdf(data):
     if out["taxes"] is None and out["other"] and re.search(r"tax", (out["other_text"] or ""), re.I):
         out["taxes"] = out["other"]
     # Fill gaps from the plain-text reader (handles some layouts the position reader can't see)
-    text = pdf_text(data)
     if text.strip():
         backup = parse_1098(text)
         for key in ("interest", "principal", "refund", "mip", "points", "taxes", "insurance", "year"):

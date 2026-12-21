@@ -1,5 +1,19 @@
 # What's new
 
+## Version 3.5 · December 21, 2026
+- **Add Income says "Add Income".** On Home, switching the quick-add form to Income now changes the heading, the
+  amount label and the button to **Add Income** (it used to keep saying "Add expense"). The category description
+  that sat beside the button is gone.
+- **Number fields take numbers only.** Letters and symbols like !@#$%^&*() are ignored as you type or paste.
+  Money fields show a **$** inside the field, add commas for thousands and fill in the cents when you leave the field
+  (45 becomes 45.00). A minus sign still works for refunds on the add and edit forms. Interest rate keeps all its
+  decimals with no $; units, rent due day, days of grace and tax year take whole numbers only.
+- **Loan type is a normal dropdown**, like the rest of the app, with an **Other…** choice to type your own.
+- **Form 1098 import reads lender forms more accurately**: refund of overpaid interest (box 4)
+  and mortgage insurance (box 5) are no longer mixed up, and the **lender name**, the **full box 8 address**,
+  box 10's description (e.g. "Real Estate Taxes Paid") and the **last 4 digits of a masked account number** are filled in.
+- The **version number** now shows at the bottom of every screen. Tap it to see what's new.
+
 ## Version 3.4 · November 26, 2026
 - **Form 1098 import reads every box.** It now handles lender PDFs that draw text word by word or letter by letter,
   values printed in the corner of each box, rotated pages and an instructions page, and finds the **lender** from the form.

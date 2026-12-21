@@ -604,7 +604,8 @@ def loan_save(prop_id):
     f = request.form
     try: rate = float(clean("rate").replace("%", "")) if clean("rate") else None    # keep all decimals, e.g. 5.875
     except ValueError: rate = None
-    vals = (clean("lender"), clean("loan_type"), rate, num_or_none(f.get("original_amount")),
+    loan_type = clean("loan_type_other") if clean("loan_type") == "__other" else clean("loan_type")   # "Other…" in the dropdown
+    vals = (clean("lender"), loan_type, rate, num_or_none(f.get("original_amount")),
             valid_date(f.get("origination_date")), re.sub(r"\D", "", clean("account_last4"))[-4:] or None, clean("notes"))
     db().execute("INSERT INTO loans (property_id,lender,loan_type,rate,original_amount,origination_date,account_last4,notes)"
                  " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(property_id) DO UPDATE SET lender=excluded.lender,"
@@ -864,7 +865,7 @@ def mortgage_doc_delete(doc_id):
 
 
 # ---------- ABOUT & WHAT'S NEW ----------
-APP_VERSION = "3.4"
+APP_VERSION = "3.5"
 
 def simple_markdown(text):
     """Turn the few Markdown bits used in CHANGELOG.md into HTML (headings, bullets, bold)."""
