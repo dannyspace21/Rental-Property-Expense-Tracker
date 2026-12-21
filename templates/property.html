@@ -34,9 +34,16 @@
 <p class="hint" style="margin-top:-6px">Optional. Importing a Form 1098 fills in the lender, origination date and account for you.</p>
 <form method="post" action="{{ url_for('loan_save', prop_id=p.id) }}" class="fields two">
   <div><label for="l-lender">Lender</label><input id="l-lender" name="lender" value="{{ loan.lender or '' if loan else '' }}" placeholder="e.g. your mortgage company"></div>
-  <div><label for="l-type">Loan type</label><input id="l-type" name="loan_type" list="loan-types" value="{{ loan.loan_type or '' if loan else '' }}" placeholder="e.g. 30-year fixed">
-    <datalist id="loan-types">{% for t in ['30-year fixed','15-year fixed','20-year fixed','Adjustable (ARM)','FHA','VA','Interest-only'] %}<option value="{{ t }}">{% endfor %}</datalist></div>
-  <div><label for="l-rate">Interest rate (%)</label><input id="l-rate" name="rate" inputmode="decimal" value="{{ '%g'|format(loan.rate) if loan and loan.rate is not none else '' }}" placeholder="e.g. 5.875"></div>
+  {% set types = ['30-year fixed','15-year fixed','20-year fixed','Adjustable (ARM)','FHA','VA','Interest-only'] %}
+  {% set cur = loan.loan_type or '' if loan else '' %}
+  <div><label for="l-type">Loan type</label>
+    <select id="l-type" name="loan_type" data-other="l-type-other"><option value="">Choose a loan type</option>
+      {% for t in types %}<option {{ 'selected' if cur==t }}>{{ t }}</option>{% endfor %}
+      {% if cur and cur not in types %}<option selected>{{ cur }}</option>{% endif %}
+      <option value="__other">Other…</option></select>
+    <div id="l-type-other" style="margin-top:8px"><label for="l-type-o">Other loan type</label>
+      <input id="l-type-o" name="loan_type_other" placeholder="e.g. 7/1 ARM"></div></div>
+  <div><label for="l-rate">Interest rate (%)</label><input id="l-rate" name="rate" inputmode="decimal" data-number="decimal" value="{{ '%g'|format(loan.rate) if loan and loan.rate is not none else '' }}" placeholder="e.g. 5.875"></div>
   <div><label for="l-amt">Original loan amount</label><input id="l-amt" name="original_amount" inputmode="decimal" value="{{ moneyval(loan.original_amount) if loan }}" placeholder="0.00"></div>
   <div><label for="l-orig">Origination date</label><input type="date" id="l-orig" name="origination_date" value="{{ loan.origination_date or '' if loan else '' }}"></div>
   <div><label for="l-acct">Account number <small>(last 4 digits)</small></label><input id="l-acct" name="account_last4" inputmode="numeric" maxlength="20" value="{{ loan.account_last4 or '' if loan else '' }}"></div>

@@ -11,7 +11,7 @@
       <input type="radio" name="kind" id="k-inc" value="income" {{ 'checked' if d.kind=='income' }}><label for="k-inc">+ Income</label>
     </div>
     <div><label for="amount">Amount</label>
-      <div class="amount-input"><span>$</span><input id="amount" name="amount" inputmode="decimal" required placeholder="0.00"
+      <div class="amount-input"><span>$</span><input id="amount" name="amount" inputmode="decimal" data-money="signed" required placeholder="0.00"
         value="{{ '%.2f'|format(d.amount|float) if d.amount not in ('', None) else '' }}" {{ 'autofocus' if not tx }}></div></div>
 
     <div data-kind="income"><label for="lease_id">From tenant</label>

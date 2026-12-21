@@ -32,7 +32,7 @@
 </section>
 
 {# ===== SECTION 1: EXPENSES ===== #}
-<section class="card" id="expenses"><h2>Add an expense</h2>
+<section class="card" id="expenses"><h2 data-kind-text="Add Expense|Add Income">Add Expense</h2>
 <form method="post" action="{{ url_for('money_save') }}" enctype="multipart/form-data" id="entry" class="quick">
   <input type="hidden" name="from_home" value="1"><input type="hidden" name="property_id" value="{{ pid }}">
   <div class="seg small" role="radiogroup" aria-label="Type" style="grid-column:1/-1">
@@ -44,7 +44,7 @@
   <div><label>Category</label>
     <div data-kind="expense"><select name="category_expense" aria-label="Expense category">{% for c in EXP_CATS if c[0] not in ('Management fees', 'Commissions', 'HOA dues') %}<option data-hint="{{ c[2] }}" {{ 'selected' if c[0]=='Repairs' }}>{{ c[0] }}</option>{% endfor %}</select></div>
     <div data-kind="income"><select name="category_income" aria-label="Income category">{% for c in INC_CATS %}<option data-hint="{{ c[2] }}">{{ c[0] }}</option>{% endfor %}</select></div></div>
-  <div><label for="amount">Cost ($)</label><input id="amount" name="amount" inputmode="decimal" required placeholder="0.00"></div>
+  <div><label for="amount" data-kind-text="Cost|Amount">Cost</label><input id="amount" name="amount" inputmode="decimal" data-money="signed" required placeholder="0.00"></div>
   <details class="more" style="grid-column:1/-1"><summary>Notes, receipt, paid to…</summary>
     <div class="fields two" style="margin-top:8px">
       <div><label for="notes">Notes</label><input id="notes" name="notes"></div>
@@ -52,7 +52,7 @@
       <div class="wide"><label for="receipts">{{ icon('camera')|safe }} Receipt photo or PDF</label><input type="file" id="receipts" name="receipts" accept="image/*,application/pdf" multiple></div>
     </div>
   </details>
-  <div style="grid-column:1/-1"><button class="btn">{{ icon('check') }}Add expense</button> <span class="hint" id="cat-hint"></span></div>
+  <div style="grid-column:1/-1"><button class="btn">{{ icon('check') }}<span data-kind-text="Add Expense|Add Income">Add Expense</span></button></div>
 </form>
 <p class="hint" style="margin-bottom:0">Management fee, due to agent and HOA go in the <a href="#monthly">Monthly charges</a> table below.</p>
 </section>
