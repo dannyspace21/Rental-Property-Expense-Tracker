@@ -7,5 +7,22 @@
   <p style="margin:0">A simple, private app for tracking your rental property expenses, income and rent.
     Your data stays on your own device in the <code>data</code> folder. No account, no cloud.</p>
 </section>
+<section class="card" id="update"><h2>Updates</h2>
+  {% if update %}
+    <p style="margin-top:0"><b>Version {{ update }} is available.</b> You have {{ version }}.</p>
+    <ol class="steps">
+      <li>Connect to your NAS (or the computer running the app) with SSH, for example <code>ssh YOUR_USER@YOUR_NAS_IP</code>.</li>
+      <li>Go to the app's folder, the one with <code>docker-compose.yml</code> and <code>data</code>: <code>cd /volume1/docker/YOUR_APP_FOLDER</code></li>
+      <li>Run this one command. It backs up your data, keeps your settings and rebuilds the app:</li>
+    </ol>
+    <div class="copy-row"><input id="update-cmd" readonly value="{{ update_command }}" aria-label="Update command">
+      <button type="button" class="btn" data-copy="update-cmd">Copy</button></div>
+    <p class="hint">When it finishes, refresh this page. The version at the bottom of the screen shows the new number.</p>
+  {% else %}
+    <p style="margin-top:0">{% if latest %}You're on the newest version ({{ version }}).{% else %}You have version {{ version }}.{% endif %}
+      {% if checked %}<span class="hint">Last checked {{ checked.strftime('%b %-d, %-I:%M %p') }}.</span>{% endif %}</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('check_update') }}"><button class="btn alt">Check for updates</button></form>
+</section>
 <section class="card notes"><h2 style="margin-bottom:10px">What's new</h2>{{ notes }}</section>
 {% endblock %}

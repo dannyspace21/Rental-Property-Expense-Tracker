@@ -1,5 +1,17 @@
 # What's new
 
+## Version 3.5.1 · December 21, 2026
+- **One-command update for Docker and NAS installs.** Over SSH, in the app's folder, run
+  `curl -fsSL https://raw.githubusercontent.com/dannyspace21/Rental-Property-Expense-Tracker/main/update.sh | sudo sh`.
+  It backs up your data first, keeps your data folder and docker-compose.yml, and rebuilds the app.
+  Steps are in HOW_TO_RUN.md.
+- **Check for updates.** Once a day the app checks GitHub for a newer version. When there is one, the bottom of
+  the screen says **Update available**, and **More → About & what's new** shows the command with a **Copy** button.
+  You can also tap **Check for updates** there. Only the version number is downloaded. Set `UPDATE_CHECK=0` to turn it off.
+- The update command tells you when you're already on the newest version and changes nothing.
+- New installs rebuild on every start or **Redeploy** (`pull_policy: build` in docker-compose.yml), so an update
+  can't quietly keep running the old version.
+
 ## Version 3.5 · December 21, 2026
 - **Add Income says "Add Income".** On Home, switching the quick-add form to Income now changes the heading, the
   amount label and the button to **Add Income** (it used to keep saying "Add expense"). The category description

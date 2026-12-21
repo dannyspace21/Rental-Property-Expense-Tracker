@@ -25,6 +25,24 @@ There are two ways to run the app. Pick one:
 The first start takes a few minutes while it builds. After that it takes seconds.
 Then open your browser to **http://localhost:8090**
 
+### Update to a new version (Docker, including a NAS)
+One command. It backs up your `data` folder, downloads the newest version, keeps your `data` folder and your
+`docker-compose.yml`, and rebuilds the app.
+
+**On a NAS (UGREEN, Synology, QNAP…) or Linux / Raspberry Pi**
+1. Turn on SSH in the NAS settings (UGREEN: Control Panel > Terminal).
+2. On your computer, open PowerShell (Windows) or Terminal (Mac) and connect: `ssh YOUR_NAS_USER@YOUR_NAS_IP`
+3. Go to the app's folder (the one with `docker-compose.yml` and `data`) and run the update:
+   ```
+   cd /volume1/docker/YOUR_APP_FOLDER
+   curl -fsSL https://raw.githubusercontent.com/dannyspace21/Rental-Property-Expense-Tracker/main/update.sh | sudo sh
+   ```
+The version number at the bottom of every screen shows when it's done. A copy of your data from just before the
+update is saved in `data/backups/before-update-<date>.tar.gz`.
+
+**Docker Desktop on Windows or Mac:** download the newest ZIP, copy its files over your app folder (skip
+`docker-compose.yml` and leave `data` alone), then double-click the Start file again. It rebuilds the app.
+
 ## Option B: Direct install on Linux (no Docker)
 
 ### Install (about 5 minutes)

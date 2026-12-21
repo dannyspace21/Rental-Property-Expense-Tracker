@@ -31,7 +31,7 @@ try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") 
 <main>
   {% for m in get_flashed_messages() %}<div class="flash" role="status">{{ m }}</div>{% endfor %}
   {% block content %}{% endblock %}
-  <footer class="version">Rental Tracker · <a href="{{ url_for('about') }}">Version {{ version }}</a></footer>
+  <footer class="version">Rental Tracker · <a href="{{ url_for('about') }}">Version {{ version }}</a>{% if update %} · <a class="update-link" href="{{ url_for('about') }}#update">Update available ({{ update }})</a>{% endif %}</footer>
 </main>
 <nav class="tabbar" aria-label="Main">
   <a href="{{ url_for('home') }}" class="{{ 'on' if section=='home' }}">{{ icon('home') }}Home</a>

@@ -126,6 +126,17 @@ document.addEventListener("DOMContentLoaded", () => {
     show();
   });
 
+  // Copy buttons (works on plain http:// too, where the clipboard API isn't allowed)
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+    const field = document.getElementById(b.dataset.copy);
+    let ok = false;
+    try { await navigator.clipboard.writeText(field.value); ok = true; } catch (e) {}
+    if (!ok) { field.focus(); field.select(); try { ok = document.execCommand("copy"); } catch (e) {} }
+    const label = b.textContent;
+    b.textContent = ok ? "Copied" : "Select and copy";
+    setTimeout(() => b.textContent = label, 2000);
+  }));
+
   // Show the "Mark done" form for a maintenance task
   document.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", () => {
     const el = document.getElementById(b.dataset.toggle);
