@@ -865,7 +865,7 @@ def mortgage_doc_delete(doc_id):
 
 
 # ---------- ABOUT & WHAT'S NEW ----------
-APP_VERSION = "3.5"
+APP_VERSION = "3.5.1"
 
 def simple_markdown(text):
     """Turn the few Markdown bits used in CHANGELOG.md into HTML (headings, bullets, bold)."""
