@@ -142,7 +142,7 @@ def page_globals():
     if request.endpoint == "static": return {}
     props = all_properties()
     pid = current_pid()
-    return {"props": props, "pid": pid, "version": APP_VERSION, "prop": next((p for p in props if p["id"] == pid), None),
+    return {"props": props, "pid": pid, "version": APP_VERSION, "update": update_available(), "prop": next((p for p in props if p["id"] == pid), None),
             "today": today(), "MONTHS": MONTHS, "EXP_CATS": store.EXPENSE_CATEGORIES,
             "INC_CATS": store.INCOME_CATEGORIES, "LINE": store.CATEGORY_LINE}
 
@@ -867,6 +867,49 @@ def mortgage_doc_delete(doc_id):
 # ---------- ABOUT & WHAT'S NEW ----------
 APP_VERSION = "3.5.1"
 
+# ---------- CHECK FOR UPDATES ----------
+# Once a day (in the background, so pages never wait) the app reads the version number of the newest release
+# on GitHub. If it's newer, the footer says so and the About page shows the one command that updates the app.
+# Only the version number is downloaded; nothing about your data is sent. Turn it off with UPDATE_CHECK=0.
+REPO = "dannyspace21/Rental-Property-Expense-Tracker"
+UPDATE_COMMAND = f"curl -fsSL https://raw.githubusercontent.com/{REPO}/main/update.sh | sudo sh"
+_update = {"latest": None, "checked": None, "error": None, "running": False}
+
+def version_tuple(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v or ""))
+
+def fetch_latest_version():
+    """Ask GitHub for the newest version number. Remembers the answer (or the error) for the About page."""
+    import urllib.request
+    try:
+        url = f"https://raw.githubusercontent.com/{REPO}/main/app.py"
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "rental-tracker"}), timeout=6) as r:
+            m = re.search(r'^APP_VERSION = "([^"]+)"', r.read().decode("utf-8", "replace"), re.M)
+        _update.update(latest=m.group(1) if m else None, error=None if m else "no version found")
+    except Exception as e:
+        _update["error"] = str(e) or "no connection"
+    _update["checked"] = datetime.datetime.now()
+    _update["running"] = False
+
+def update_available():
+    """The newer version number if there is one (starts a background check at most once a day)."""
+    if os.environ.get("UPDATE_CHECK", "1") == "0": return None
+    stale = not _update["checked"] or datetime.datetime.now() - _update["checked"] > datetime.timedelta(hours=24)
+    if stale and not _update["running"]:
+        import threading
+        _update["running"] = True
+        threading.Thread(target=fetch_latest_version, daemon=True).start()
+    latest = _update["latest"]
+    return latest if latest and version_tuple(latest) > version_tuple(APP_VERSION) else None
+
+@app.route("/about/check-update", methods=["POST"])
+def check_update():
+    fetch_latest_version()
+    if _update["error"]: flash("Couldn't reach GitHub to check for updates. Check the NAS's internet connection and try again.")
+    elif update_available(): flash(f"Version {_update['latest']} is available.")
+    else: flash(f"You're on the newest version ({APP_VERSION}).")
+    return redirect(url_for("about") + "#update")
+
 def simple_markdown(text):
     """Turn the few Markdown bits used in CHANGELOG.md into HTML (headings, bullets, bold)."""
     from markupsafe import Markup, escape
@@ -889,7 +932,8 @@ def simple_markdown(text):
 def about():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "CHANGELOG.md")
     notes = simple_markdown(open(path, encoding="utf-8").read()) if os.path.exists(path) else ""
-    return render_template("about.html", version=APP_VERSION, notes=notes)
+    return render_template("about.html", version=APP_VERSION, notes=notes, latest=_update["latest"],
+                           checked=_update["checked"], update_command=UPDATE_COMMAND)
 
 
 # ---------- MORE: import & backup ----------
