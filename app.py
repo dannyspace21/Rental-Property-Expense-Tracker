@@ -13,7 +13,7 @@ recurring bills, rent, tenants, maintenance, vendors and tax reports.
 Data is saved in data/expenses.db and receipts in data/receipts/ (no login,
 meant for your home network).
 """
-import os, io, csv, uuid, zipfile, tempfile, sqlite3, datetime, re, shutil, json, hashlib
+import os, io, csv, uuid, zipfile, tempfile, sqlite3, datetime, re, shutil, json, hashlib, threading
 from flask import (Flask, render_template, request, redirect, url_for, flash, send_file, abort,
                    send_from_directory, make_response)
 from urllib.parse import urlsplit
@@ -117,6 +117,7 @@ def save_receipts(tx_id):
 
 # ---------- RUNS BEFORE EVERY PAGE ----------
 _last_daily = {"day": None}
+_daily_lock = threading.Lock()                       # so two people opening the app together run the daily jobs once
 
 @app.before_request
 def same_site_only():
@@ -131,7 +132,9 @@ def same_site_only():
 def daily_jobs():
     """Once a day: make a backup and add recurring bills that came due."""
     if request.endpoint == "static": return
-    if _last_daily["day"] != today():
+    if _last_daily["day"] == today(): return
+    with _daily_lock:
+        if _last_daily["day"] == today(): return         # someone else's page just did it
         store.daily_backup()
         store.post_recurring()
         _last_daily["day"] = today()
@@ -865,7 +868,7 @@ def mortgage_doc_delete(doc_id):
 
 
 # ---------- ABOUT & WHAT'S NEW ----------
-APP_VERSION = "3.5.1"
+APP_VERSION = "3.5.2"
 
 # ---------- CHECK FOR UPDATES ----------
 # Once a day (in the background, so pages never wait) the app reads the version number of the newest release
@@ -896,7 +899,6 @@ def update_available():
     if os.environ.get("UPDATE_CHECK", "1") == "0": return None
     stale = not _update["checked"] or datetime.datetime.now() - _update["checked"] > datetime.timedelta(hours=24)
     if stale and not _update["running"]:
-        import threading
         _update["running"] = True
         threading.Thread(target=fetch_latest_version, daemon=True).start()
     latest = _update["latest"]

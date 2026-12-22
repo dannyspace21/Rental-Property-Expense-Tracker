@@ -9,5 +9,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 # The app listens on port 8090
 EXPOSE 8090
-# Start the web server (1 worker keeps the database simple and safe)
-CMD ["gunicorn", "--bind", "0.0.0.0:8090", "--workers", "1", "app:app"]
+# Start the web server: 1 worker process keeps the database simple and safe, and 8 threads let several
+# people (and idle browser connections) use it at once
+CMD ["gunicorn", "--bind", "0.0.0.0:8090", "--workers", "1", "--threads", "8", "app:app"]
