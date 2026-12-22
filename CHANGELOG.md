@@ -1,5 +1,9 @@
 # What's new
 
+## Version 3.5.2 · December 22, 2026
+- **Several people can use the app at once.** Before, one open browser could freeze the app for everyone else:
+  pages wouldn't load or change until it let go. The app now handles several connections at the same time.
+
 ## Version 3.5.1 · December 21, 2026
 - **One-command update for Docker and NAS installs.** Over SSH, in the app's folder, run
   `curl -fsSL https://raw.githubusercontent.com/dannyspace21/Rental-Property-Expense-Tracker/main/update.sh | sudo sh`.

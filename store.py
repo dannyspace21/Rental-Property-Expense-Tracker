@@ -5,7 +5,7 @@ Tables, categories, the one-time upgrade from the old (v1) single-property
 layout, automatic daily backups and posting of recurring bills.
 All data lives in one SQLite file: data/expenses.db
 """
-import os, shutil, sqlite3, datetime, calendar, glob
+import os, shutil, sqlite3, datetime, calendar, glob, threading
 from zoneinfo import ZoneInfo
 from flask import g
 
@@ -286,20 +286,23 @@ def due_dates(r, until):
         if d > until or (end and d > end): return out
         out.append(d); i += 1
 
+_recurring_lock = threading.Lock()
+
 def post_recurring(conn=None):
     """Add any recurring bills that have come due and were not added yet.
     Returns how many were added. Deleting a posted bill does not bring it back."""
     conn = conn or db()
-    added, t = 0, today()
-    for r in conn.execute("SELECT * FROM recurring WHERE active=1").fetchall():
-        for d in due_dates(r, t):
-            period = d.strftime("%Y-%m-%d")
-            if conn.execute("SELECT 1 FROM recurring_posted WHERE recurring_id=? AND period=?", (r["id"], period)).fetchone():
-                continue
-            conn.execute("INSERT INTO transactions (property_id,kind,date,description,category,amount,vendor_id,recurring_id) "
-                         "VALUES (?,?,?,?,?,?,?,?)", (r["property_id"], "expense", period, r["description"],
-                                                      r["category"], r["amount"], r["vendor_id"], r["id"]))
-            conn.execute("INSERT INTO recurring_posted VALUES (?,?)", (r["id"], period))
-            added += 1
-    if added: conn.commit()
-    return added
+    with _recurring_lock:                                # one at a time, so a bill is never added twice
+        added, t = 0, today()
+        for r in conn.execute("SELECT * FROM recurring WHERE active=1").fetchall():
+            for d in due_dates(r, t):
+                period = d.strftime("%Y-%m-%d")
+                if conn.execute("SELECT 1 FROM recurring_posted WHERE recurring_id=? AND period=?", (r["id"], period)).fetchone():
+                    continue
+                conn.execute("INSERT INTO transactions (property_id,kind,date,description,category,amount,vendor_id,recurring_id) "
+                             "VALUES (?,?,?,?,?,?,?,?)", (r["property_id"], "expense", period, r["description"],
+                                                          r["category"], r["amount"], r["vendor_id"], r["id"]))
+                conn.execute("INSERT INTO recurring_posted VALUES (?,?)", (r["id"], period))
+                added += 1
+        if added: conn.commit()
+        return added

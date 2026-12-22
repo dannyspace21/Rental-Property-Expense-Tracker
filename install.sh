@@ -39,7 +39,7 @@ Wants=network-online.target
 User=$RUN_USER
 WorkingDirectory=$APP_DIR
 EnvironmentFile=$ENV_FILE
-ExecStart=$VENV/bin/gunicorn --bind 0.0.0.0:\${PORT} --workers 1 app:app
+ExecStart=$VENV/bin/gunicorn --bind 0.0.0.0:\${PORT} --workers 1 --threads 8 app:app
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -130,7 +130,7 @@ IP="$(hostname -I 2>/dev/null | awk '{print $1}')"; IP="${IP:-<this-computer-ip>
 if [ "$MODE" = no-service ] || ! have_systemd; then
   have_systemd || warn "systemd was not found, so the app can't be set up to start on boot."
   say "Installed. Start the app with:"
-  echo "    cd \"$APP_DIR\" && .venv/bin/gunicorn --bind 0.0.0.0:$PORT --workers 1 app:app"
+  echo "    cd \"$APP_DIR\" && .venv/bin/gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 8 app:app"
   echo "Then open http://$IP:$PORT"
   exit 0
 fi
